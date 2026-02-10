@@ -97,7 +97,46 @@ class SettingsDialog(QDialog):
             }
         """)
         basic_params_layout = QVBoxLayout()
-        
+
+        # 添加数据源选择
+        data_source_layout = QHBoxLayout()
+        data_source_label = QLabel("数据源:")
+        data_source_label.setStyleSheet("color: #E0E0E0;")
+        self.data_source_selector = QComboBox()
+        self.data_source_selector.addItems(["baostock", "xtquant"])
+        self.data_source_selector.setStyleSheet("""
+            QComboBox {
+                border: 1px solid #3D3D3D;
+                border-radius: 2px;
+                padding: 5px;
+                background-color: #2D2D2D;
+                color: #E0E0E0;
+            }
+            QComboBox:focus {
+                border: 1px solid #5D5D5D;
+            }
+            QComboBox::drop-down {
+                border: none;
+            }
+            QComboBox::down-arrow {
+                width: 12px;
+                height: 12px;
+            }
+        """)
+        self.data_source_selector.setCurrentText(
+            self.settings.value('data_source', 'baostock'))
+
+        data_source_layout.addWidget(data_source_label)
+        data_source_layout.addWidget(self.data_source_selector)
+        data_source_layout.addStretch()
+
+        data_source_desc = QLabel("baostock: 免费开源，无需券商客户端（不支持tick/1m）；xtquant: 需安装MiniQMT客户端")
+        data_source_desc.setStyleSheet("color: #A0A0A0; font-size: 12px;")
+        data_source_desc.setWordWrap(True)
+
+        basic_params_layout.addLayout(data_source_layout)
+        basic_params_layout.addWidget(data_source_desc)
+
         # 添加无风险收益率设置
         risk_free_rate_layout = QHBoxLayout()
         risk_free_rate_label = QLabel("无风险收益率:")
@@ -568,7 +607,11 @@ class SettingsDialog(QDialog):
                 return
                 
             self.settings.setValue('client_path', client_path)
-            
+
+            # 保存数据源设置
+            data_source = self.data_source_selector.currentText()
+            self.settings.setValue('data_source', data_source)
+
             # 保存无风险收益率
             risk_free_rate = self.risk_free_rate_edit.text().strip()
             try:

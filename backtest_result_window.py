@@ -23,7 +23,7 @@ import numpy as np
 import sys
 import time
 from khQTTools import KhQuTools
-from xtquant import xtdata
+from data_source import get_market_data, get_market_data_simple
 
 # 设置matplotlib的字体和其他参数
 plt.rcParams['font.sans-serif'] = ['Microsoft YaHei', 'SimHei', 'DejaVu Sans']
@@ -1379,7 +1379,7 @@ class BacktestResultWindow(QMainWindow):
                     # 尝试获取策略起始日期前一个交易日的基准收盘价
                     try:
                         # 导入xtdata
-                        from xtquant import xtdata
+                        from data_source import get_market_data_simple
                         
                         # 获取策略起始日期
                         first_date = daily_stats_df['date'].min()
@@ -1395,7 +1395,7 @@ class BacktestResultWindow(QMainWindow):
                         prev_date = (first_date - timedelta(days=5)).strftime('%Y%m%d')
                         
                         # 获取沪深300指数（000300.SH）在这段时间的数据
-                        extra_data = xtdata.get_market_data(
+                        extra_data = get_market_data_simple(
                             field_list=['close'],
                             stock_list=['000300.SH'],
                             period='1d',
@@ -2159,7 +2159,7 @@ class BacktestResultWindow(QMainWindow):
                         # 尝试通过xtdata获取额外的一天数据
                         try:
                             # 导入xtdata
-                            from xtquant import xtdata
+                            from data_source import get_market_data_simple
                             
                             # 获取benchmark_df中第一天的日期
                             first_date = benchmark_df['date'].min()
@@ -2175,7 +2175,7 @@ class BacktestResultWindow(QMainWindow):
                             prev_date = (first_date - timedelta(days=5)).strftime('%Y%m%d')
                             
                             # 获取沪深300指数（000300.SH）在这段时间的数据
-                            extra_data = xtdata.get_market_data(
+                            extra_data = get_market_data_simple(
                                 field_list=['close'],
                                 stock_list=['000300.SH'],
                                 period='1d',
@@ -3024,7 +3024,7 @@ class BacktestResultWindow(QMainWindow):
                 # 尝试通过xtdata获取前一个交易日的数据
                 try:
                     # 导入xtdata
-                    from xtquant import xtdata
+                    from data_source import get_market_data_simple
                     
                     # 获取benchmark_df中第一天的日期
                     first_date = pd.to_datetime(benchmark_df['date'].iloc[0])
@@ -3040,7 +3040,7 @@ class BacktestResultWindow(QMainWindow):
                     prev_date = (first_date - timedelta(days=5)).strftime('%Y%m%d')
                     
                     # 获取沪深300指数（000300.SH）在这段时间的数据
-                    extra_data = xtdata.get_market_data(
+                    extra_data = get_market_data_simple(
                         field_list=['close'],
                         stock_list=['000300.SH'],
                         period='1d',

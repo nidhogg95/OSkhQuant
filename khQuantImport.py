@@ -19,7 +19,9 @@ import numpy as np
 import pandas as pd
 
 # ===== 量化库 =====
-from xtquant import xtdata
+from data_source import (get_market_data as _ds_get_market_data,
+                         get_market_data_simple as _ds_get_market_data_simple,
+                         download_history_data as _ds_download_history_data)
 try:
     from xtquant.xttrader import XtQuantTrader, XtQuantTraderCallback
 except ImportError:
@@ -547,7 +549,7 @@ __all__ = [
     'np', 'pd',
     
     # 量化库
-    'xtdata', 'XtQuantTrader', 'XtQuantTraderCallback',
+    'XtQuantTrader', 'XtQuantTraderCallback',
     
     # 内部工具
     'generate_signal', 'calculate_max_buy_volume', 'KhQuTools',

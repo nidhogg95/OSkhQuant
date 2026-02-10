@@ -2856,6 +2856,23 @@ class StockDataProcessorGUI(QMainWindow):
         self.period_type_combo.addItems(['tick', '1m', '5m', '1d'])
         self.period_type_combo.currentTextChanged.connect(self.update_field_checkboxes)
         period_layout.addWidget(self.period_type_combo)
+
+        # 根据数据源禁用不支持的周期
+        try:
+            from data_source import get_data_source
+            if get_data_source() == 'baostock':
+                # baostock 不支持 tick 和 1m
+                self.period_type_combo.setCurrentText('1d')
+                model = self.period_type_combo.model()
+                for i in range(self.period_type_combo.count()):
+                    item_text = self.period_type_combo.itemText(i)
+                    if item_text in ('tick', '1m'):
+                        item = model.item(i)
+                        item.setEnabled(False)
+                        item.setToolTip("baostock数据源不支持此周期，请切换到xtquant")
+        except Exception:
+            pass
+
         period_group.setLayout(period_layout)
         h_layout.addWidget(period_group)
 

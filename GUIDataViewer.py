@@ -15,7 +15,7 @@ import multiprocessing
 from queue import Empty
 import time
 import re
-from xtquant import xtdata
+from data_source import get_market_data, download_history_data
 
 
 class LoadingDialog(QDialog):
@@ -175,7 +175,7 @@ def supplement_data_worker(params, progress_queue, result_queue, stop_event):
         import logging
         import time
         import re
-        from xtquant import xtdata
+        from data_source import get_market_data, download_history_data
         
 
         

@@ -21,7 +21,10 @@ import csv
 import time
 from datetime import datetime, timedelta
 import pandas as pd
-from xtquant import xtdata
+from data_source import (get_market_data, get_market_data_simple, get_local_data,
+                         download_history_data, download_history_data2,
+                         download_sector_data, get_stock_list_in_sector,
+                         get_sector_list, get_instrument_detail)
 # from xtquant.xtdata import get_client
 import glob
 import numpy as np
@@ -976,7 +979,7 @@ def download_and_store_data(local_data_path, stock_files, field_list, period_typ
                     if is_index:
                         # 指数数据处理
                         logging.info(f"获取指数数据: {stock}")
-                        xtdata.download_history_data(stock, period=period_type, 
+                        download_history_data(stock, period=period_type, 
                                                    start_time=start_date, end_time=end_date)
                         
                         # 再次检查中断
@@ -984,7 +987,7 @@ def download_and_store_data(local_data_path, stock_files, field_list, period_typ
                             logging.info("下载过程被中断")
                             raise InterruptedError("下载过程被用户中断")
                             
-                        data = xtdata.get_market_data_ex(
+                        data = get_market_data(
                             field_list=['time'] + field_list,
                             stock_list=[stock],
                             period=period_type,
@@ -1002,7 +1005,7 @@ def download_and_store_data(local_data_path, stock_files, field_list, period_typ
                     else:
                         # 普通股票数据处理
                         logging.info(f"获取股票数据: {stock}")
-                        xtdata.download_history_data(stock, period=period_type, 
+                        download_history_data(stock, period=period_type, 
                                                    start_time=start_date, end_time=end_date)
                         
                         # 再次检查中断
@@ -1010,7 +1013,7 @@ def download_and_store_data(local_data_path, stock_files, field_list, period_typ
                             logging.info("下载过程被中断")
                             raise InterruptedError("下载过程被用户中断")
                             
-                        data = xtdata.get_local_data(  
+                        data = get_local_data(  
                             field_list=['time'] + field_list,
                             stock_list=[stock],
                             period=period_type,
@@ -1348,12 +1351,12 @@ def get_available_sectors():
         #     raise Exception("无法连接到 miniQMT 客户端")
         
         # 获取所有板块
-        sectors = xtdata.get_sector_list()
+        sectors = get_sector_list()
         
         logging.info("可用的板块列表：")
         for sector in sectors:
             # 尝试获取该板块的成分股
-            components = xtdata.get_stock_list_in_sector(sector)
+            components = get_stock_list_in_sector(sector)
             count = len(components) if components else 0
             logging.info(f"板块: {sector}, 成分股数量: {count}")
         
@@ -1371,7 +1374,7 @@ def get_stock_list():
         # if not c.connect():
         #     raise Exception("无法连接到 miniQMT 客户端")
         
-        xtdata.download_sector_data()
+        download_sector_data()
 
         logging.info("开始获取股票列表...")
         
@@ -1423,12 +1426,12 @@ def get_stock_list():
             try:
                 logging.info(f"获取{sector_name}股票列表...")
                 print(f"[更新进度] 正在获取{sector_name}股票列表...")
-                stocks = xtdata.get_stock_list_in_sector(sector_name)
+                stocks = get_stock_list_in_sector(sector_name)
                 if stocks:
                     logging.info(f"获取到 {len(stocks)} 只{sector_name}股票")
                     for code in stocks:
                         try:
-                            detail = xtdata.get_instrument_detail(code)
+                            detail = get_instrument_detail(code)
                             if detail:
                                 if isinstance(detail, str):
                                     detail = ast.literal_eval(detail)
@@ -1455,12 +1458,12 @@ def get_stock_list():
         for index_name, dict_key in index_components_mapping.items():
             try:
                 logging.info(f"获取{index_name}成分股...")
-                components = xtdata.get_stock_list_in_sector(index_name)
+                components = get_stock_list_in_sector(index_name)
                 if components:
                     logging.info(f"获取到 {len(components)} 只{index_name}成分股")
                     for code in components:
                         try:
-                            detail = xtdata.get_instrument_detail(code)
+                            detail = get_instrument_detail(code)
                             if detail:
                                 if isinstance(detail, str):
                                     detail = ast.literal_eval(detail)
@@ -1490,12 +1493,12 @@ def get_stock_list():
         for cb_name, dict_key in convertible_bonds_mapping.items():
             try:
                 logging.info(f"获取{cb_name}成分股...")
-                cb_stocks = xtdata.get_stock_list_in_sector(cb_name)
+                cb_stocks = get_stock_list_in_sector(cb_name)
                 if cb_stocks:
                     logging.info(f"获取到 {len(cb_stocks)} 只{cb_name}")
                     for code in cb_stocks:
                         try:
-                            detail = xtdata.get_instrument_detail(code)
+                            detail = get_instrument_detail(code)
                             if detail:
                                 if isinstance(detail, str):
                                     detail = ast.literal_eval(detail)
@@ -1524,12 +1527,12 @@ def get_stock_list():
         for etf_name, dict_key in etf_mapping.items():
             try:
                 logging.info(f"获取{etf_name}成分股...")
-                etf_stocks = xtdata.get_stock_list_in_sector(etf_name)
+                etf_stocks = get_stock_list_in_sector(etf_name)
                 if etf_stocks:
                     logging.info(f"获取到 {len(etf_stocks)} 只{etf_name}")
                     for code in etf_stocks:
                         try:
-                            detail = xtdata.get_instrument_detail(code)
+                            detail = get_instrument_detail(code)
                             if detail:
                                 if isinstance(detail, str):
                                     detail = ast.literal_eval(detail)
@@ -1625,16 +1628,17 @@ def stock_list_worker(output_dir, queue):
                 pass  # 可能已经设置过了
         
         # 在子进程中导入模块，避免Qt冲突
-        from xtquant import xtdata
+        from data_source import (download_sector_data, get_stock_list_in_sector,
+                                  get_instrument_detail)
         import ast
         import logging
-        
+
         # 发送进度消息
         queue.put(("progress", "正在初始化客户端连接..."))
-        
+
         # 发送进度消息
         queue.put(("progress", "正在下载板块数据..."))
-        xtdata.download_sector_data()
+        download_sector_data()
         queue.put(("progress", "板块数据下载完成"))
         
         # 发送进度消息
@@ -1657,9 +1661,9 @@ def stock_list_worker(output_dir, queue):
 
 def get_stock_list_for_subprocess(queue):
     """子进程版本的获取股票列表函数，带进度反馈"""
-    from xtquant import xtdata
+    from data_source import (get_stock_list_in_sector, get_instrument_detail)
     import ast
-    
+
     # 初始化返回的字典
     stock_dict = {
         'sh_a': [],      # 上证A股
@@ -1708,13 +1712,13 @@ def get_stock_list_for_subprocess(queue):
         queue.put(("progress", f"正在获取{sector_name}股票列表..."))
         print(f"[更新进度] 正在获取{sector_name}股票列表...", flush=True)
         try:
-            stocks = xtdata.get_stock_list_in_sector(sector_name)
+            stocks = get_stock_list_in_sector(sector_name)
             if stocks:
                 print(f"[更新进度] 获取到 {len(stocks)} 只{sector_name}股票，正在处理详细信息...", flush=True)
                 processed_count = 0
                 for code in stocks:
                     try:
-                        detail = xtdata.get_instrument_detail(code)
+                        detail = get_instrument_detail(code)
                         if detail:
                             if isinstance(detail, str):
                                 detail = ast.literal_eval(detail)
@@ -1744,12 +1748,12 @@ def get_stock_list_for_subprocess(queue):
         queue.put(("progress", f"正在获取{index_name}成分股..."))
         print(f"[更新进度] 正在获取{index_name}成分股...", flush=True)
         try:
-            components = xtdata.get_stock_list_in_sector(index_name)
+            components = get_stock_list_in_sector(index_name)
             if components:
                 print(f"[更新进度] 获取到 {len(components)} 只{index_name}成分股，正在处理详细信息...", flush=True)
                 for code in components:
                     try:
-                        detail = xtdata.get_instrument_detail(code)
+                        detail = get_instrument_detail(code)
                         if detail:
                             if isinstance(detail, str):
                                 detail = ast.literal_eval(detail)
@@ -1770,12 +1774,12 @@ def get_stock_list_for_subprocess(queue):
     queue.put(("progress", "正在获取沪深转债..."))
     print(f"[更新进度] 正在获取沪深转债...", flush=True)
     try:
-        cb_stocks = xtdata.get_stock_list_in_sector('沪深转债')
+        cb_stocks = get_stock_list_in_sector('沪深转债')
         if cb_stocks:
             print(f"[更新进度] 获取到 {len(cb_stocks)} 只沪深转债，正在筛选转债...", flush=True)
             for code in cb_stocks:
                 try:
-                    detail = xtdata.get_instrument_detail(code)
+                    detail = get_instrument_detail(code)
                     if detail:
                         if isinstance(detail, str):
                             detail = ast.literal_eval(detail)
@@ -1795,12 +1799,12 @@ def get_stock_list_for_subprocess(queue):
     queue.put(("progress", "正在获取沪深ETF..."))
     print(f"[更新进度] 正在获取沪深ETF...", flush=True)
     try:
-        etf_stocks = xtdata.get_stock_list_in_sector('沪深ETF')
+        etf_stocks = get_stock_list_in_sector('沪深ETF')
         if etf_stocks:
             print(f"[更新进度] 获取到 {len(etf_stocks)} 只沪深ETF，正在处理详细信息...", flush=True)
             for code in etf_stocks:
                 try:
-                    detail = xtdata.get_instrument_detail(code)
+                    detail = get_instrument_detail(code)
                     if detail:
                         if isinstance(detail, str):
                             detail = ast.literal_eval(detail)
@@ -1977,7 +1981,7 @@ def get_and_save_stock_list(output_dir):
     else:
         # 在子进程中直接执行，不使用Qt相关功能
         try:
-            from xtquant import xtdata
+            from data_source import download_sector_data
             stock_dict = get_stock_list()
             save_stock_list_to_csv(stock_dict, output_dir)
             return True, "股票列表更新成功！"
@@ -2024,7 +2028,7 @@ else:
             progress_msg = "正在下载板块数据..."
             self.progress.emit(progress_msg)
             print(f"[更新进度] {progress_msg}", flush=True)
-            xtdata.download_sector_data()
+            download_sector_data()
             print("[更新进度] 板块数据下载完成", flush=True)
 
             progress_msg = "正在获取股票列表..."
@@ -2104,7 +2108,7 @@ else:
             self.progress.emit(progress_msg)
             print(f"[更新进度] {progress_msg}", flush=True)
             try:
-                stocks = xtdata.get_stock_list_in_sector(sector_name)
+                stocks = get_stock_list_in_sector(sector_name)
                 if stocks:
                     print(f"[更新进度] 获取到 {len(stocks)} 只{sector_name}股票，正在处理详细信息...", flush=True)
                     processed_count = 0
@@ -2112,7 +2116,7 @@ else:
                         if not self.running:
                             return stock_dict
                         try:
-                            detail = xtdata.get_instrument_detail(code)
+                            detail = get_instrument_detail(code)
                             if detail:
                                 if isinstance(detail, str):
                                     detail = ast.literal_eval(detail)
@@ -2147,14 +2151,14 @@ else:
             self.progress.emit(progress_msg)
             print(f"[更新进度] {progress_msg}", flush=True)
             try:
-                components = xtdata.get_stock_list_in_sector(index_name)
+                components = get_stock_list_in_sector(index_name)
                 if components:
                     print(f"[更新进度] 获取到 {len(components)} 只{index_name}成分股，正在处理详细信息...", flush=True)
                     for code in components:
                         if not self.running:
                             return stock_dict
                         try:
-                            detail = xtdata.get_instrument_detail(code)
+                            detail = get_instrument_detail(code)
                             if detail:
                                 if isinstance(detail, str):
                                     detail = ast.literal_eval(detail)
@@ -2186,14 +2190,14 @@ else:
             self.progress.emit(progress_msg)
             print(f"[更新进度] {progress_msg}", flush=True)
             try:
-                cb_stocks = xtdata.get_stock_list_in_sector(cb_name)
+                cb_stocks = get_stock_list_in_sector(cb_name)
                 if cb_stocks:
                     print(f"[更新进度] 获取到 {len(cb_stocks)} 只{cb_name}，正在筛选转债...", flush=True)
                     for code in cb_stocks:
                         if not self.running:
                             return stock_dict
                         try:
-                            detail = xtdata.get_instrument_detail(code)
+                            detail = get_instrument_detail(code)
                             if detail:
                                 if isinstance(detail, str):
                                     detail = ast.literal_eval(detail)
@@ -2223,14 +2227,14 @@ else:
             self.progress.emit(progress_msg)
             print(f"[更新进度] {progress_msg}", flush=True)
             try:
-                etf_stocks = xtdata.get_stock_list_in_sector(etf_name)
+                etf_stocks = get_stock_list_in_sector(etf_name)
                 if etf_stocks:
                     print(f"[更新进度] 获取到 {len(etf_stocks)} 只{etf_name}，正在处理详细信息...", flush=True)
                     for code in etf_stocks:
                         if not self.running:
                             return stock_dict
                         try:
-                            detail = xtdata.get_instrument_detail(code)
+                            detail = get_instrument_detail(code)
                             if detail:
                                 if isinstance(detail, str):
                                     detail = ast.literal_eval(detail)
@@ -2362,7 +2366,7 @@ def supplement_history_data(stock_files, field_list, period_type, start_date, en
                     raise InterruptedError("补充数据过程被用户中断")
                     
                 # 调用download_history_data进行数据补充
-                xtdata.download_history_data(
+                download_history_data(
                     stock,
                     period=period_type,
                     start_time=start_date,
@@ -2377,7 +2381,7 @@ def supplement_history_data(stock_files, field_list, period_type, start_date, en
                     
                     
                 # 获取数据（带复权参数）
-                data = xtdata.get_market_data_ex(
+                data = get_market_data(
                     field_list=field_list,
                     stock_list=[stock],
                     period=period_type,
@@ -2504,13 +2508,13 @@ def khHistory(symbol_list, fields, bar_count, fre_step, current_time=None, skip_
     
     # 导入必要的模块
     try:
-        from xtquant import xtdata
+        from data_source import get_market_data, download_history_data
         import pandas as pd
         from datetime import datetime, timedelta
     except ImportError as e:
         print(f"导入模块失败: {str(e)}")
         return {}
-    
+
     # 参数验证
     if not symbol_list:
         raise ValueError("symbol_list不能为空")
@@ -2618,7 +2622,7 @@ def khHistory(symbol_list, fields, bar_count, fre_step, current_time=None, skip_
             download_count = 0
             for stock_code in stock_codes:
                 try:
-                    xtdata.download_history_data(
+                    download_history_data(
                         stock_code=stock_code,
                         period=period,
                         start_time=start_date,
@@ -2654,7 +2658,7 @@ def khHistory(symbol_list, fields, bar_count, fre_step, current_time=None, skip_
         #print(f"实际查询范围: {start_time} 到 {end_time}")
         
         # 获取数据
-        data = xtdata.get_market_data_ex(
+        data = get_market_data(
             field_list=['time'] + fields,
             stock_list=stock_codes,
             period=period,
@@ -2818,14 +2822,14 @@ def khKline(
     
     # 导入必要的模块
     try:
-        from xtquant import xtdata
+        from data_source import get_market_data, download_history_data
         import pandas as pd
         from datetime import datetime, timedelta
         import re
     except ImportError as e:
         logging.error(f"导入模块失败: {str(e)}")
         return {}
-    
+
     # 设置默认字段
     if fields is None:
         fields = ['open', 'high', 'low', 'close', 'volume']
@@ -3052,7 +3056,7 @@ def _get_minute_kline(
     force_download: bool
 ) -> Dict[str, pd.DataFrame]:
     """获取分钟级别的K线数据"""
-    from xtquant import xtdata
+    from data_source import get_market_data, download_history_data
     import pandas as pd
     from datetime import datetime, timedelta
     
@@ -3074,7 +3078,7 @@ def _get_minute_kline(
         if force_download:
             for stock_code in stock_codes:
                 try:
-                    xtdata.download_history_data(
+                    download_history_data(
                         stock_code=stock_code,
                         period=period_str,
                         start_time=start_time,
@@ -3084,7 +3088,7 @@ def _get_minute_kline(
                     logging.warning(f"下载{stock_code}数据失败: {str(e)}")
         
         # 获取数据
-        data = xtdata.get_market_data_ex(
+        data = get_market_data(
             field_list=['time'] + fields,
             stock_list=stock_codes,
             period=period_str,
@@ -3131,7 +3135,7 @@ def _get_minute_kline(
         if force_download:
             for stock_code in stock_codes:
                 try:
-                    xtdata.download_history_data(
+                    download_history_data(
                         stock_code=stock_code,
                         period='1m',
                         start_time=start_time,
@@ -3141,7 +3145,7 @@ def _get_minute_kline(
                     logging.warning(f"下载{stock_code}数据失败: {str(e)}")
         
         # 获取1分钟数据
-        data = xtdata.get_market_data_ex(
+        data = get_market_data(
             field_list=['time'] + fields,
             stock_list=stock_codes,
             period='1m',
@@ -3222,7 +3226,7 @@ def _get_hour_kline(
     force_download: bool
 ) -> Dict[str, pd.DataFrame]:
     """获取小时级别的K线数据"""
-    from xtquant import xtdata
+    from data_source import get_market_data, download_history_data
     import pandas as pd
     from datetime import datetime, timedelta
     
@@ -3238,7 +3242,7 @@ def _get_hour_kline(
     if force_download:
         for stock_code in stock_codes:
             try:
-                xtdata.download_history_data(
+                download_history_data(
                     stock_code=stock_code,
                     period='1m',
                     start_time=start_time,
@@ -3248,7 +3252,7 @@ def _get_hour_kline(
                 logging.warning(f"下载{stock_code}数据失败: {str(e)}")
     
     # 获取1分钟数据
-    data = xtdata.get_market_data_ex(
+    data = get_market_data(
         field_list=['time'] + fields,
         stock_list=stock_codes,
         period='1m',
@@ -3327,7 +3331,7 @@ def _get_day_kline(
     force_download: bool
 ) -> Dict[str, pd.DataFrame]:
     """获取天级别的K线数据，支持年对齐"""
-    from xtquant import xtdata
+    from data_source import get_market_data, download_history_data
     import pandas as pd
     from datetime import datetime, timedelta
     
@@ -3343,7 +3347,7 @@ def _get_day_kline(
         if force_download:
             for stock_code in stock_codes:
                 try:
-                    xtdata.download_history_data(
+                    download_history_data(
                         stock_code=stock_code,
                         period='1d',
                         start_time=start_time,
@@ -3353,7 +3357,7 @@ def _get_day_kline(
                     logging.warning(f"下载{stock_code}数据失败: {str(e)}")
         
         # 获取数据
-        data = xtdata.get_market_data_ex(
+        data = get_market_data(
             field_list=['time'] + fields,
             stock_list=stock_codes,
             period='1d',
@@ -3411,7 +3415,7 @@ def _get_day_kline(
         if force_download:
             for stock_code in stock_codes:
                 try:
-                    xtdata.download_history_data(
+                    download_history_data(
                         stock_code=stock_code,
                         period='1d',
                         start_time=start_time,
@@ -3421,7 +3425,7 @@ def _get_day_kline(
                     logging.warning(f"下载{stock_code}数据失败: {str(e)}")
         
         # 获取日线数据
-        data = xtdata.get_market_data_ex(
+        data = get_market_data(
             field_list=['time'] + fields,
             stock_list=stock_codes,
             period='1d',

@@ -61,9 +61,22 @@ except ImportError:
 try:
     from khFrame import KhQuantFramework, MyTraderCallback
     from khQTTools import get_stock_names
-    from xtquant.xttrader import XtQuantTrader, XtQuantTraderCallback
+    try:
+        from xtquant.xttrader import XtQuantTrader, XtQuantTraderCallback
+    except ImportError:
+        XtQuantTrader = None
+        XtQuantTraderCallback = None
 except ImportError as e:
     logging.error(f"导入必要模块失败: {str(e)}")
+
+# 初始化数据源
+from data_source import set_data_source, is_baostock_available, is_xtquant_available
+_settings = QSettings('KHQuant', 'StockAnalyzer')
+_data_source = _settings.value('data_source', 'baostock')
+try:
+    set_data_source(_data_source)
+except Exception:
+    set_data_source('baostock')
 
 from SettingsDialog import SettingsDialog
 from PyQt5.QtCore import QSettings

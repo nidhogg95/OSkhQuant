@@ -10,10 +10,17 @@ import shutil
 from types import SimpleNamespace
 import threading
 
-from xtquant import xtdata
-from xtquant.xttrader import XtQuantTrader, XtQuantTraderCallback
-from xtquant.xttype import StockAccount
-from xtquant import xtconstant
+from data_source import (get_market_data, get_market_data_simple,
+                         download_history_data, download_history_data2)
+try:
+    from xtquant.xttrader import XtQuantTrader, XtQuantTraderCallback
+    from xtquant.xttype import StockAccount
+    from xtquant import xtconstant
+except ImportError:
+    XtQuantTrader = None
+    XtQuantTraderCallback = None
+    StockAccount = None
+    xtconstant = None
 
 from khTrade import KhTradeManager
 from khRisk import KhRiskManager
@@ -727,7 +734,7 @@ class KhQuantFramework:
         if self.trader_callback:
             self.trader_callback.gui.log_message(f"开始下载{len(stock_codes)}只股票的历史数据...", "INFO")
         
-        xtdata.download_history_data2(
+        download_history_data2(
             stock_codes,
             period=self.config.kline_period,
             start_time=self.config.backtest_start,
@@ -1393,14 +1400,14 @@ class KhQuantFramework:
                 
                 try:
                     # 先下载数据
-                    xtdata.download_history_data(
+                    download_history_data(
                         stock_code=benchmark_code,
                         period="1d",
                         start_time=self.config.backtest_start,
                         end_time=self.config.backtest_end,
                     )
                     
-                    benchmark_data = xtdata.get_market_data_ex(
+                    benchmark_data = get_market_data(
                         field_list=['time', 'close'],
                         stock_list=[benchmark_code],
                         period='1d',
@@ -1522,7 +1529,7 @@ class KhQuantFramework:
                 if self.trader_callback:
                     self.trader_callback.gui.log_message(f"使用{period}数据周期进行回测", "INFO")
                 
-                data = xtdata.get_market_data_ex(
+                data = get_market_data(
                     field_list=field_list,
                     stock_list=[code],
                     period=period,
@@ -2340,14 +2347,14 @@ class KhQuantFramework:
                 benchmark_code = self.config.config_dict["backtest"]["benchmark"]
                 try:
                     # 先下载数据确保可用
-                    xtdata.download_history_data(
+                    download_history_data(
                         stock_code=benchmark_code,
                         period="1d",
                         start_time=self.config.backtest_start,
                         end_time=self.config.backtest_end,
                     )
                     
-                    benchmark_data = xtdata.get_market_data(
+                    benchmark_data = get_market_data_simple(
                         field_list=['close'],
                         stock_list=[benchmark_code],
                         period='1d',
@@ -2873,7 +2880,7 @@ class KhQuantFramework:
             else:
                 try:
                     # 一次性获取所有持仓股票的日线数据
-                    daily_data = xtdata.get_market_data(
+                    daily_data = get_market_data_simple(
                         field_list=['close'],
                         stock_list=position_codes,
                         period='1d',
